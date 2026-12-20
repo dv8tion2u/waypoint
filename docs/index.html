@@ -1,571 +1,190 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Waypoint — Native Linux Wayland Desktop Control for Any AI</title>
-  <meta name="description" content="Offline Linux desktop control for any AI agent — the local, open-source Skydive alternative in a single ~43 KB Python file. Works natively on KDE Plasma, Hyprland, Sway, wlroots, GNOME, and X11/MX Linux. Zero logins, zero cloud." />
-  <style>
-    :root {
-      --bg: #0b1017;
-      --bg-elev: #111824;
-      --bg-card: #151e2c;
-      --border: #233044;
-      --text: #e6edf6;
-      --muted: #93a4bc;
-      --cyan: #38bdf8;
-      --emerald: #34d399;
-      --amber: #fbbf24;
-      --radius: 14px;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font-family: var(--sans);
-      background:
-        radial-gradient(1000px 520px at 50% -120px, rgba(56, 189, 248, 0.14), transparent 70%),
-        radial-gradient(700px 420px at 85% 20%, rgba(52, 211, 153, 0.08), transparent 65%),
-        var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    a { color: var(--cyan); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    .wrap {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 0 22px;
-    }
-
-    /* Nav */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      backdrop-filter: blur(12px);
-      background: rgba(11, 16, 23, 0.82);
-      border-bottom: 1px solid rgba(35, 48, 68, 0.7);
-    }
-    .nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 64px;
-      gap: 16px;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 1.1rem;
-      letter-spacing: 0.06em;
-      color: var(--text);
-    }
-    .brand:hover { text-decoration: none; }
-    .brand-dot {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      border: 2px solid var(--cyan);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
-      display: grid;
-      place-items: center;
-      font-size: 13px;
-      color: var(--emerald);
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      font-size: 0.92rem;
-    }
-    .nav-links a { color: var(--muted); }
-    .nav-links a:hover { color: var(--text); text-decoration: none; }
-    .nav-cta {
-      padding: 7px 14px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: var(--cyan) !important;
-      font-weight: 600;
-    }
-
-    /* Hero */
-    .hero {
-      padding: 68px 0 36px;
-      text-align: center;
-    }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(52, 211, 153, 0.1);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      color: var(--emerald);
-      font-size: 0.84rem;
-      font-weight: 600;
-      margin-bottom: 20px;
-    }
-    h1 {
-      margin: 0 auto 18px;
-      max-width: 820px;
-      font-size: clamp(2.2rem, 5vw, 3.6rem);
-      line-height: 1.1;
-      letter-spacing: -0.025em;
-      font-weight: 850;
-    }
-    .grad {
-      background: linear-gradient(95deg, var(--cyan), var(--emerald));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    .lead {
-      margin: 0 auto 30px;
-      max-width: 720px;
-      font-size: 1.12rem;
-      color: var(--muted);
-    }
-
-    /* One-line installer box */
-    .install-box {
-      max-width: 780px;
-      margin: 0 auto 14px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    }
-    .install-box code {
-      font-family: var(--mono);
-      font-size: 0.88rem;
-      color: #dbeafe;
-      overflow-x: auto;
-      white-space: nowrap;
-      text-align: left;
-      padding-bottom: 2px;
-    }
-    .copy-btn {
-      flex-shrink: 0;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--cyan);
-      font-weight: 650;
-      font-size: 0.84rem;
-      padding: 8px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-    .copy-btn:hover { background: rgba(56, 189, 248, 0.24); }
-    .copy-btn:active { transform: scale(0.97); }
-    .install-hint {
-      font-size: 0.88rem;
-      color: var(--muted);
-      max-width: 680px;
-      margin: 0 auto 28px;
-    }
-
-    .cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 40px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 11px 20px;
-      border-radius: 11px;
-      font-weight: 650;
-      font-size: 0.95rem;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text);
-    }
-    .btn:hover { border-color: var(--cyan); text-decoration: none; }
-    .btn-primary {
-      background: linear-gradient(135deg, #0ea5e9, #10b981);
-      border-color: transparent;
-      color: #061018;
-    }
-    .btn-primary:hover { filter: brightness(1.06); }
-
-    .hero-img-wrap {
-      margin: 0 auto;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
-      background: #0d1117;
-    }
-    .hero-img-wrap img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    /* Sections */
-    section { padding: 56px 0; }
-    .section-head {
-      margin-bottom: 26px;
-    }
-    .eyebrow {
-      font-size: 0.8rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--cyan);
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    h2 {
-      margin: 0 0 10px;
-      font-size: clamp(1.55rem, 3vw, 2.2rem);
-      letter-spacing: -0.02em;
-    }
-    .section-sub {
-      margin: 0;
-      color: var(--muted);
-      max-width: 720px;
-    }
-
-    /* Compositor Tabs */
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-    .tab-btn {
-      border: 1px solid var(--border);
-      background: var(--bg-elev);
-      color: var(--muted);
-      padding: 9px 15px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tab-btn:hover { color: var(--text); border-color: #364b68; }
-    .tab-btn.active {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: var(--cyan);
-      color: var(--text);
-    }
-    .tab-panel {
-      display: none;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-    }
-    .tab-panel.active { display: block; }
-    .panel-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .panel-title {
-      font-size: 1.25rem;
-      font-weight: 750;
-      margin: 0;
-    }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-    .badge-verified {
-      background: rgba(52, 211, 153, 0.14);
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      color: var(--emerald);
-    }
-    .badge-native {
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: var(--cyan);
-    }
-    .spec-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      margin: 16px 0;
-    }
-    .spec-item {
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-    .spec-label {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .spec-val {
-      font-family: var(--mono);
-      font-size: 0.86rem;
-      color: var(--text);
-    }
-    .code-wrap {
-      position: relative;
-      margin: 12px 0 0;
-    }
-    .code-wrap pre {
-      margin: 0;
-      padding: 14px 76px 14px 16px;
-    }
-    .code-copy-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      background: rgba(17, 24, 36, 0.92);
-      color: var(--cyan);
-      font-weight: 650;
-      font-size: 0.76rem;
-      padding: 5px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-    .code-copy-btn:hover { background: rgba(56, 189, 248, 0.22); }
-    .code-copy-btn:active { transform: scale(0.96); }
-    pre {
-      margin: 12px 0 0;
-      padding: 14px 16px;
-      border-radius: 10px;
-      background: #0a0f16;
-      border: 1px solid var(--border);
-      overflow-x: auto;
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      color: #dbeafe;
-    }
-
-    /* Two-column cards (Demo + Audio) */
-    .media-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 20px;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .card h3 {
-      margin: 0;
-      font-size: 1.2rem;
-    }
-    .card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-    .demo-frame {
-      border-radius: 12px;
-      border: 1px dashed #324663;
-      background: linear-gradient(180deg, rgba(17, 24, 36, 0.9), rgba(11, 16, 23, 0.95));
-      padding: 28px 20px;
-      text-align: center;
-      color: var(--muted);
-    }
-    .demo-frame strong { color: var(--text); display: block; margin-bottom: 6px; }
-    audio {
-      width: 100%;
-      border-radius: 10px;
-      margin-top: 4px;
-    }
-    .bullet-list {
-      margin: 4px 0 0;
-      padding-left: 18px;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-    .bullet-list li { margin-bottom: 6px; }
-
-    /* Comparison Table */
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--bg-card);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.93rem;
-    }
-    th, td {
-      padding: 13px 16px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-    th {
-      background: var(--bg-elev);
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 0.84rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-    tr:last-child td { border-bottom: none; }
-    td.col-wp {
-      color: var(--text);
-      font-weight: 600;
-      background: rgba(56, 189, 248, 0.05);
-    }
-
-    /* Security grid */
-    .sec-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 16px;
-    }
-    .sec-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-    }
-    .sec-card h3 {
-      margin: 0 0 8px;
-      font-size: 1rem;
-      color: var(--text);
-    }
-    .sec-card p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 32px 0 48px;
-      color: var(--muted);
-      font-size: 0.88rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    @media (max-width: 680px) {
-      .nav-links a:not(.nav-cta) { display: none; }
-      .install-box { flex-direction: column; align-items: stretch; }
-      .copy-btn { width: 100%; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Waypoint — Free, open-source Linux desktop control for AI</title>
+<meta name="description" content="A free Linux alternative to Skydive for desktop control. Connect an MCP client to Wayland or X11 to see the screen, click, scroll and type.">
+<style>
+:root{--bg:#080f16;--ink:#f2f7fa;--sub:#b0c1cd;--green:#66efc5;--line:#263640;--mono:ui-monospace,'DejaVu Sans Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.62 system-ui,sans-serif}
+body{overflow-x:clip} [hidden]{display:none!important}
+a{color:var(--green);text-underline-offset:4px}
+a:hover{color:white}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:0;padding:0}
+a,button,select{touch-action:manipulation}
+:focus-visible{outline:3px solid #ffd678;outline-offset:4px}
+.skip{position:fixed;top:-100px;left:12px;padding:10px;background:black;z-index:4}
+.skip:not(:focus){clip-path:inset(50%)}
+.skip:focus{top:10px}
+.wrap{width:min(1160px,89%);margin:auto}
+nav,.logo,.links,.btn,.actions,.row,footer .wrap,.sample{display:flex;align-items:center}
+nav,footer .wrap,.row{justify-content:space-between;gap:20px}
+header{border-bottom:1px solid var(--line)}
+nav{min-height:80px}
+nav a,.btn,.sample{text-decoration:none;color:inherit}
+.logo{font-size:24px;font-weight:700;letter-spacing:-1px;gap:10px}
+.mark{width:34px;height:34px;position:relative;border-radius:50%;border:2px solid var(--green);transform:rotate(33deg)}
+.mark:before,.mark:after{content:'';position:absolute;inset:-6px 7px;background:var(--green);clip-path:polygon(50% 0,100% 57%,50% 48%,0 57%)}
+.mark:after{transform:rotate(180deg);background:#58bfff}
+.links,.actions{gap:30px;font-size:14px;font-weight:550}
+.links{color:var(--sub)}
+.links a:hover,footer a:hover{color:var(--green)}
+.btn,.copy{display:inline-flex;gap:9px;align-items:center;justify-content:center;font-weight:650;border:1px solid #39515e;padding:12px 21px;border-radius:9px;font-size:15px;min-height:46px}
+.btn:hover,.copy:hover,select:hover{background:#182b37;border-color:#75b5c4}
+.primary{background:var(--green);border-color:transparent;color:#062321}
+.primary:hover{background:#9affdf;color:#031b17}
+nav .btn{padding:7px 15px;font-size:14px;min-height:40px}
+.hero{position:relative;isolation:isolate;display:flex;align-items:center;padding:clamp(60px,6.4vw,94px) 0}
+.intro{width:52%}
+.tag,.spec-label,.hint{font:600 12px/1.5 var(--mono);letter-spacing:1.6px;text-transform:uppercase;color:var(--green)}
+.tag{display:flex;gap:12px;align-items:center}
+.tag:before{content:"";width:25px;height:2px;background:currentColor}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(54px,5.55vw,78px);line-height:1.025;letter-spacing:-.063em;margin:22px 0 24px}
+h1 span{color:var(--green)}
+p{color:var(--sub)}
+strong{color:var(--ink)}
+.intro p{font-size:clamp(17px,1.37vw,20px);max-width:485px;line-height:1.57}
+.actions{margin-top:30px;gap:20px;flex-wrap:wrap}
+.sample{gap:10px;min-height:44px}
+.sample:before{content:"";width:0;height:0;border:6px solid transparent;border-left:10px solid var(--green);border-right:0}
+.sample:hover{color:var(--green)}
+.art{position:absolute;width:72%;left:41%;top:50%;transform:translateY(-50%);z-index:-1;pointer-events:none}
+canvas{width:100%;display:block}
+section:not(.hero){padding:68px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(32px,3vw,44px);letter-spacing:-.048em;line-height:1.12}
+h3{font-size:21px;line-height:1.3;letter-spacing:-.03em}
+.tag+h2{margin-top:12px}
+h2+p,h3+p{margin-top:14px}
+section p{max-width:68ch}
+#install{padding:37px 0 45px}
+#install h2{font-size:29px}
+small,.small{font-size:14px;color:var(--sub)}
+code,pre,.spec-val{font: .91em/1.65 var(--mono);color:#d6edfa;overflow-wrap:anywhere}
+.terminal{display:flex;align-items:center;gap:12px;background:#0e1b25;border:1px solid #314957;border-radius:12px;padding:15px 16px 15px 23px;margin:19px 0 14px}
+.terminal:before{content:'$';color:var(--green);font:18px var(--mono)}
+pre{margin:0;flex:1;min-width:0;white-space:pre-wrap;user-select:all}
+.copy{background:#1b303c;font-size:14px;padding:7px 15px;min-height:40px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:6%}
+.twocol>*{min-width:0}
+.rail{padding:24px 0;border-top:1px solid var(--line)}
+.rail:last-child{padding-bottom:0}
+.rail p{margin-top:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:30px 0 14px}
+.tab-btn{font-size:14px;border:1px solid var(--line);padding:10px 16px;border-radius:8px;color:#c8d9e4}
+.tab-btn:hover{border-color:var(--green)}
+.tab-btn[aria-selected=true]{background:#15332f;color:var(--green);border-color:#377965}
+.tab-panel{background:#0d1821;border:1px solid var(--line);border-radius:15px;padding:clamp(18px,3vw,35px);margin-top:12px;overflow-wrap:anywhere}
+.panel-top{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:12px;gap:12px}
+.badge{font-size:13px;color:var(--green)}
+.spec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:24px 0}
+.spec-label{color:#8fb6cb;font-size:11px;margin-bottom:6px}
+select{border:1px solid #39515e;border-radius:6px;background:var(--bg);padding:8px;max-width:100%}
+.tab-panel .terminal{background:var(--bg);margin:12px 0}
+.table{margin-top:26px}
+.pricing{margin-top:40px}
+.pricing p{max-width:82ch;margin:14px 0 20px}
+.pricing tr>:nth-child(2){background:transparent;color:var(--sub)}
+.pricing thead th:nth-child(2){color:var(--ink)}
+.pricing tbody td:last-child{color:#b6f4e1}
+.pricing a{display:inline-block}
+table{border-collapse:collapse;width:100%;text-align:left;table-layout:fixed}
+th,td{border-bottom:1px solid var(--line);padding:16px 15px;vertical-align:top;overflow-wrap:anywhere}
+th:first-child{width:20%;padding-left:0}
+td{color:var(--sub)}
+tr>:nth-child(2){background:#102825;color:#cfffee}
+thead th:nth-child(2){color:var(--green)}
+audio{width:100%;margin:20px 0 7px}
+#security .rail:first-child{border:0;padding-top:0}
+footer{border-top:1px solid var(--line);padding:25px 0 38px}
+footer .wrap,footer .links{flex-wrap:wrap;gap:16px}
+footer .logo{font-size:20px}
+@media(max-width:1000px){
+.links{gap:16px}h1{font-size:5.7vw}.intro p{font-size:17px}
+.terminal pre{font-size:13px}.art{width:70%;left:44%}
+}
+@media(max-width:800px){
+.wrap{width:90%}nav{min-height:68px;flex-wrap:wrap;gap:0;padding:14px 0}
+nav .links{order:3;width:100%;justify-content:space-between;padding-top:15px;font-size:13px;gap:6px}
+.hero{display:block;padding:46px 0 8px}.intro{width:auto}.intro p{max-width:540px}
+h1{font-size:clamp(40px,10vw,64px);margin:16px 0 20px}
+h1 br:first-of-type{display:none}
+.art{position:relative;width:min(120%,650px);left:50%;transform:translateX(-50%);margin:-3% 0 -5%}
+.twocol{grid-template-columns:1fr;gap:32px}.spec-grid{grid-template-columns:1fr;gap:14px}
+section:not(.hero){padding:42px 0}.row{flex-wrap:wrap;gap:10px}
+.terminal{align-items:flex-start;flex-wrap:wrap;padding:14px;gap:9px}.terminal pre{flex-basis:85%}.copy{margin-left:auto}
+.actions{margin-top:22px;gap:16px}.tag{font-size:11px}.tab-btn{padding:10px 12px}
+th,td{font-size:14px;padding:12px 8px}
+}
+@media(max-width:540px){
+.logo{font-size:21px}.mark{width:30px;height:30px}
+h1 br:first-of-type{display:block}h1{font-size:11.4vw}
+.actions .btn{padding:11px 14px}.sample{font-size:13px}
+thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+table,tbody,td,th,tr{display:block}th:first-child{width:100%;font-size:17px;border:none;padding-top:20px}
+td:before{content:attr(data-title);display:block;color:white;font-weight:650}
+td{padding:12px}.art{width:125%}.links{flex-wrap:wrap}
+}
+</style>
 </head>
 <body>
-  <header>
-    <div class="wrap nav">
-      <a class="brand" href="#">
-        <span class="brand-dot">✦</span>
-        <span>WAYPOINT</span>
-      </a>
-      <nav class="nav-links">
-        <a href="#desktops">Desktops</a>
-        <a href="#deep-dive">Audio &amp; Demo</a>
-        <a href="#compare">Compare</a>
-        <a href="#security">Security</a>
-        <a class="nav-cta" href="https://github.com/dv8tion2u/waypoint" target="_blank" rel="noopener">GitHub ↗</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="wrap">
-    <section class="hero" id="install">
-      <div class="pill">Open-Source Linux Skydive Alternative · No Logins · ~43 KB Single File</div>
-      <h1>Give any AI <span class="grad">hands on your Linux desktop.</span></h1>
-      <p class="lead">
-        <strong>No accounts, no logins, no remote server:</strong> Waypoint is just one ~43 KB Python file sitting in your home folder talking to your AI client over plain <code>stdin</code>/<code>stdout</code> pipes—zero open ports and zero $500/mo cloud lock-in. It runs whatever software you already have (browsers, LibreOffice, FreeCAD, Blender, Krita, terminals, or legacy apps) on Wayland or X11/MX Linux with <strong>zero connectors and zero plugins</strong>.
-      </p>
-
-      <div class="install-box">
-        <code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/dv8tion2u/waypoint/main/scripts/install.sh | bash</code>
-        <button class="copy-btn" type="button" data-copy="install-cmd">Copy</button>
-      </div>
-      <p class="install-hint">
-        Not sure what Wayland compositor you're running? Paste that one line—Waypoint detects your desktop and distro automatically, walks you through any missing package, and prints your ready-to-paste AI client config.
-      </p>
-
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/dv8tion2u/waypoint" target="_blank" rel="noopener">Get Waypoint on GitHub</a>
-        <a class="btn" href="#deep-dive">🎧 Listen to Audio Deep-Dive</a>
-        <a class="btn" href="#desktops">Pick Your Linux Desktop</a>
-      </div>
-
-      <div class="hero-img-wrap">
-        <img src="assets/waypoint-architecture.jpg" alt="Waypoint pure-Wayland desktop control architecture overview" />
-      </div>
-    </section>
-
-    <section id="desktops">
-      <div class="section-head">
-        <div class="eyebrow">Works Where You Live</div>
-        <h2>Separate Spaces for Every Wayland Desktop</h2>
-        <p class="section-sub">
-          Pointer and keyboard input runs straight through Linux's <code>/dev/uinput</code> via <code>ydotoold</code> everywhere. Pick your desktop below—or just run the guided installer if you'd rather let Waypoint detect it for you.
-        </p>
-      </div>
-
-      <div class="tabs" role="tablist" aria-label="Wayland desktops">
-        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="auto">Not Sure? (Auto-Detect)</button>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="wrap" aria-label="Main">
+<a class="logo" href="#"><span class="mark"></span>Waypoint</a>
+<div class="links"><a href="#install">Install</a><a href="#desktops">Desktops</a><a href="#deep-dive">Audio &amp; tests</a><a href="#compare">Compare</a><a href="#security">Safety</a></div>
+<a class="btn" href="https://github.com/dv8tion2u/waypoint">GitHub <span aria-hidden="true">↗︎</span></a>
+</nav></header>
+<div style="overflow:clip"><main id="main" class="wrap">
+<section class="hero">
+<div class="intro">
+<div class="tag">Free &amp; open source</div>
+<h1>Give any AI <br>hands on your<br> <span>Linux desktop.</span></h1>
+<p>Waypoint is a <strong>free Linux alternative to Skydive</strong> for desktop control. Let your AI see the screen, click, scroll and type in your Wayland or X11 apps.</p>
+<div class="actions"><a class="btn primary" href="#install">Install Waypoint <span aria-hidden="true">↓</span></a>
+<button class="sample" hidden>Play pointer preview</button></div>
+</div>
+<figure class="art"><canvas width="1600" height="1200" role="img" aria-label="Illustration of a pointer following three waypoints across a wireframe landscape. The preview runs only on this page."></canvas></figure>
+</section>
+<section id="install">
+<div class="row"><h2>Install Waypoint</h2><a class="small" href="https://github.com/dv8tion2u/waypoint/blob/main/scripts/install.sh">Read the installer first ↗︎</a></div>
+<div class="terminal"><pre id="install-cmd">curl -fsSL https://raw.githubusercontent.com/dv8tion2u/waypoint/main/scripts/install.sh | bash</pre></div>
+<p class="small" style="max-width:none">Run in a Linux terminal with Git, curl and Python 3.10+. The script detects your desktop, flags missing packages and prints your MCP settings. Add those settings to your AI client, then run the self-test printed by the installer. <a href="https://github.com/dv8tion2u/waypoint#one-line-guided-setup">Prefer a local clone?</a></p>
+</section>
+<section class="twocol">
+<div><div class="tag">How it works</div><h2>Your apps, within reach.</h2><p>Pair a voice-enabled AI client with Waypoint to use your desktop hands-free. Ask it to open a spreadsheet, find a row and read it back. Even an older laptop running MX Linux can use the X11 backend.</p></div>
+<div>
+<h3>Bring your own AI</h3><p>Choose an MCP client such as Claude Code, Cursor or Codex, or use a compatible local model with an MCP host. Waypoint costs $0. Your client or model may have its own fees.</p>
+<br><h3>One small local server</h3><p>A single <a href="https://github.com/dv8tion2u/waypoint/blob/main/server.py">Python file</a> connects to your client over standard input and output. By default, screenshot pixels map 1:1 to logical pointer coordinates. Seven tools handle screen information, screenshots, pointer movement, clicks, scrolling, typing and key combinations. No browser extensions or listening ports.</p>
+</div></section>
+<section id="desktops">
+<div class="tag">Compatibility</div><h2>Find your Linux desktop</h2>
+<p>Start with auto-detection or choose a desktop to check its tools. Wayland uses <code>ydotoold</code> for input. X11 uses <code>xdotool</code>. Package names and screenshot support can vary by distribution and release.</p>
+<div class="tabs" role="tablist" aria-label="Linux desktops">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="auto">Auto-detect</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="kde">KDE Plasma</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="hyprland">Hyprland</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="sway">Sway</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="gnome">GNOME / Ubuntu</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="wlroots">Niri / River / wlroots</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="x11">Linux Mint / MX Linux (X11)</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="x11">X11 · Mint / MX</button>
       </div>
 
       <div class="tab-panel active" id="panel-auto">
         <div class="panel-top">
-          <h3 class="panel-title">Guided Auto-Detection</h3>
-          <span class="badge badge-verified">Zero Guesswork</span>
+          <h3 class="panel-title">Let the installer choose</h3>
+          
         </div>
-        <p style="color: var(--muted); margin: 0;">
-          You don't need to know what a Wayland compositor is. Waypoint's installer inspects your active session, identifies your distro (Arch/CachyOS, Fedora, Debian/Ubuntu, openSUSE), tells you in plain English if a system tool is missing, sets up the locked-down <code>0600</code> user socket for <code>ydotoold</code>, and prints your exact config block.
-        </p>
-        <pre>curl -fsSL https://raw.githubusercontent.com/dv8tion2u/waypoint/main/scripts/install.sh | bash</pre>
+        <p>Run the <a href="#install">guided installer</a> from your desktop session. It checks your environment and suggests packages for Arch, Fedora, Debian, Ubuntu, openSUSE and related distributions. If a package is missing, review the suggested command, install it and run the installer again.</p>
       </div>
 
       <div class="tab-panel" id="panel-kde">
         <div class="panel-top">
           <h3 class="panel-title">KDE Plasma (KWin)</h3>
-          <span class="badge badge-verified">Daily-Driven &amp; Verified</span>
+          <span class="badge badge-verified">Daily use on CachyOS</span>
         </div>
         <p style="color: var(--muted); margin: 0;">
           Built and daily-driven on CachyOS/Arch KDE Plasma 6. Pins flat pointer acceleration specifically on <code>ydotoold virtual device</code> via KWin D-Bus without touching your physical mouse settings.
@@ -575,15 +194,13 @@
           <div class="spec-item"><div class="spec-label">Screenshots</div><div class="spec-val">spectacle -f -b -n --scaled</div></div>
           <div class="spec-item"><div class="spec-label">1:1 Flat Accel</div><div class="spec-val">KWin D-Bus (virtual device only)</div></div>
         </div>
-        <pre># Arch / CachyOS:  sudo pacman -S ydotool spectacle libkscreen linux-api-headers
-# Fedora KDE:      sudo dnf install ydotool spectacle kscreen kernel-headers
-# Debian / Ubuntu: sudo apt install ydotool spectacle kscreen linux-libc-dev</pre>
+        <div class="row"><label for="dist-kde">Package command</label><select id="dist-kde"><option value="sudo pacman -S ydotool spectacle libkscreen linux-api-headers">Arch / CachyOS</option><option value="sudo dnf install ydotool spectacle kscreen kernel-headers">Fedora</option><option value="sudo apt install ydotool spectacle kscreen linux-libc-dev python3-venv">Debian / Ubuntu / Mint / MX</option><option value="sudo zypper install ydotool spectacle kscreen6 linux-glibc-devel">openSUSE</option></select></div><div class="terminal"><pre>sudo pacman -S ydotool spectacle libkscreen linux-api-headers</pre></div><p class="small">Only needed for missing dependencies. Then run the <a href="#install">Waypoint installer</a>.</p>
       </div>
 
       <div class="tab-panel" id="panel-hyprland">
         <div class="panel-top">
           <h3 class="panel-title">Hyprland</h3>
-          <span class="badge badge-native">Native Backend</span>
+          
         </div>
         <p style="color: var(--muted); margin: 0;">
           Auto-detected via <code>HYPRLAND_INSTANCE_SIGNATURE</code>. Handles fractional scaling and monitor transforms cleanly, and pins flat acceleration on the virtual pointer via <code>hyprctl keyword</code>.
@@ -593,14 +210,13 @@
           <div class="spec-item"><div class="spec-label">Screenshots</div><div class="spec-val">grim (+ Pillow 1:1 logical scale)</div></div>
           <div class="spec-item"><div class="spec-label">1:1 Flat Accel</div><div class="spec-val">hyprctl keyword device[...]:accel_profile flat</div></div>
         </div>
-        <pre># Arch / CachyOS:  sudo pacman -S ydotool grim linux-api-headers
-# Fedora:          sudo dnf install ydotool grim kernel-headers</pre>
+        <div class="row"><label for="dist-hyprland">Package command</label><select id="dist-hyprland"><option value="sudo pacman -S ydotool grim linux-api-headers">Arch / CachyOS</option><option value="sudo dnf install ydotool grim kernel-headers">Fedora</option><option value="sudo apt install ydotool grim linux-libc-dev python3-venv">Debian / Ubuntu / Mint / MX</option><option value="sudo zypper install ydotool grim linux-glibc-devel">openSUSE</option></select></div><div class="terminal"><pre>sudo pacman -S ydotool grim linux-api-headers</pre></div><p class="small">Only needed for missing dependencies. Then run the <a href="#install">Waypoint installer</a>.</p>
       </div>
 
       <div class="tab-panel" id="panel-sway">
         <div class="panel-top">
           <h3 class="panel-title">Sway</h3>
-          <span class="badge badge-native">Native Backend</span>
+          
         </div>
         <p style="color: var(--muted); margin: 0;">
           Auto-detected via <code>SWAYSOCK</code>. Reads exact logical <code>rect</code> geometry from <code>swaymsg</code>, captures with <code>grim</code>, and pins flat pointer acceleration for <code>ydotoold virtual device</code>.
@@ -610,256 +226,273 @@
           <div class="spec-item"><div class="spec-label">Screenshots</div><div class="spec-val">grim (+ Pillow 1:1 logical scale)</div></div>
           <div class="spec-item"><div class="spec-label">1:1 Flat Accel</div><div class="spec-val">swaymsg 'input "ydotoold virtual device" accel_profile flat'</div></div>
         </div>
-        <pre># Arch / CachyOS:  sudo pacman -S ydotool grim linux-api-headers
-# Fedora:          sudo dnf install ydotool grim kernel-headers
-# Debian / Ubuntu: sudo apt install ydotool grim linux-libc-dev</pre>
+        <div class="row"><label for="dist-sway">Package command</label><select id="dist-sway"><option value="sudo pacman -S ydotool grim linux-api-headers">Arch / CachyOS</option><option value="sudo dnf install ydotool grim kernel-headers">Fedora</option><option value="sudo apt install ydotool grim linux-libc-dev python3-venv">Debian / Ubuntu / Mint / MX</option><option value="sudo zypper install ydotool grim linux-glibc-devel">openSUSE</option></select></div><div class="terminal"><pre>sudo pacman -S ydotool grim linux-api-headers</pre></div><p class="small">Only needed for missing dependencies. Then run the <a href="#install">Waypoint installer</a>.</p>
       </div>
 
       <div class="tab-panel" id="panel-gnome">
         <div class="panel-top">
           <h3 class="panel-title">GNOME / Ubuntu (Mutter)</h3>
-          <span class="badge badge-native">Native Backend</span>
+          
         </div>
         <p style="color: var(--muted); margin: 0;">
-          Queries Mutter's native <code>DisplayConfig</code> directly via systemd's <code>busctl --json=short</code> (zero extra display tools) and captures via <code>gnome-screenshot</code> or GNOME Shell D-Bus.
+          Queries Mutter's native <code>DisplayConfig</code> directly via systemd's <code>busctl --json=short</code> and captures via <code>gnome-screenshot</code> or GNOME Shell D-Bus.
         </p>
         <div class="spec-grid">
           <div class="spec-item"><div class="spec-label">Geometry</div><div class="spec-val">busctl Mutter.DisplayConfig</div></div>
           <div class="spec-item"><div class="spec-label">Screenshots</div><div class="spec-val">gnome-screenshot / Shell D-Bus</div></div>
-          <div class="spec-item"><div class="spec-label">Pointer Accel</div><div class="spec-val">Set flat profile in GNOME Tweaks for 1:1</div></div>
+          <div class="spec-item"><div class="spec-label">Pointer Accel</div><div class="spec-val">Flat profile in GNOME Tweaks affects the system mouse</div></div>
         </div>
-        <pre># Fedora:          sudo dnf install ydotool gnome-screenshot kernel-headers
-# Debian / Ubuntu: sudo apt install ydotool gnome-screenshot linux-libc-dev
-# Arch / CachyOS:  sudo pacman -S ydotool gnome-screenshot linux-api-headers</pre>
+        <div class="row"><label for="dist-gnome">Package command</label><select id="dist-gnome"><option value="sudo pacman -S ydotool gnome-screenshot linux-api-headers">Arch / CachyOS</option><option value="sudo dnf install ydotool gnome-screenshot kernel-headers">Fedora</option><option value="sudo apt install ydotool gnome-screenshot linux-libc-dev python3-venv">Debian / Ubuntu / Mint / MX</option><option value="sudo zypper install ydotool gnome-screenshot linux-glibc-devel">openSUSE</option></select></div><div class="terminal"><pre>sudo pacman -S ydotool gnome-screenshot linux-api-headers</pre></div><p class="small">Only needed for missing dependencies. Then run the <a href="#install">Waypoint installer</a>.</p>
       </div>
 
       <div class="tab-panel" id="panel-wlroots">
         <div class="panel-top">
           <h3 class="panel-title">Other Wayland (Niri, River, Wayfire, LabWC)</h3>
-          <span class="badge badge-native">Native Backend</span>
+          
         </div>
         <p style="color: var(--muted); margin: 0;">
-          Works on any wlroots-compatible compositor via <code>wlr-randr --json</code> and <code>grim</code>, with Pillow normalizing high-DPI screenshots back to 1:1 logical coordinates automatically.
+          Requires support for <code>wlr-randr --json</code> and <code>grim</code>, with Pillow normalizing high-DPI screenshots back to 1:1 logical coordinates automatically.
         </p>
         <div class="spec-grid">
           <div class="spec-item"><div class="spec-label">Geometry</div><div class="spec-val">wlr-randr --json</div></div>
           <div class="spec-item"><div class="spec-label">Screenshots</div><div class="spec-val">grim (+ Pillow 1:1 logical scale)</div></div>
           <div class="spec-item"><div class="spec-label">Override Env</div><div class="spec-val">WAYPOINT_BACKEND=wlroots</div></div>
         </div>
-        <pre># Arch / CachyOS:  sudo pacman -S ydotool grim wlr-randr linux-api-headers
-# Fedora:          sudo dnf install ydotool grim wlr-randr kernel-headers</pre>
+        <div class="row"><label for="dist-wlroots">Package command</label><select id="dist-wlroots"><option value="sudo pacman -S ydotool grim wlr-randr linux-api-headers">Arch / CachyOS</option><option value="sudo dnf install ydotool grim wlr-randr kernel-headers">Fedora</option><option value="sudo apt install ydotool grim wlr-randr linux-libc-dev python3-venv">Debian / Ubuntu / Mint / MX</option><option value="sudo zypper install ydotool grim wlr-randr linux-glibc-devel">openSUSE</option></select></div><div class="terminal"><pre>sudo pacman -S ydotool grim wlr-randr linux-api-headers</pre></div><p class="small">Only needed for missing dependencies. Then run the <a href="#install">Waypoint installer</a>.</p>
       </div>
 
       <div class="tab-panel" id="panel-x11">
         <div class="panel-top">
           <h3 class="panel-title">Linux Mint / MX Linux &amp; Older Hardware (X11)</h3>
-          <span class="badge badge-native">Lightweight X11 Backend</span>
+          
         </div>
         <p style="color: var(--muted); margin: 0;">
-          Built so 10-year-old laptops and fixed-income or accessibility setups aren't left behind. Auto-activates on X11 desktops (MX Linux, Linux Mint, Xfce, Fluxbox, MATE, Cinnamon) with <strong>zero systemd required</strong>—runs comfortably on low-RAM machines using the lightweight tools already on disk.
+          For X11 sessions on MX Linux, Linux Mint, Xfce, Fluxbox, MATE or Cinnamon. Uses the existing X server and works without systemd.
         </p>
         <div class="spec-grid">
           <div class="spec-item"><div class="spec-label">Geometry</div><div class="spec-val">xrandr --query</div></div>
           <div class="spec-item"><div class="spec-label">Screenshots</div><div class="spec-val">xfce4-screenshooter / scrot / import</div></div>
           <div class="spec-item"><div class="spec-label">Input &amp; Init</div><div class="spec-val">xdotool (works on SysVinit &amp; systemd)</div></div>
         </div>
-        <pre># MX Linux / Debian / Mint:  sudo apt install xdotool x11-xserver-utils xfce4-screenshooter
-# Arch / Fedora:             install xdotool + scrot + xrandr</pre>
+        <div class="row"><label for="dist-x11">Package command</label><select id="dist-x11"><option value="sudo pacman -S xdotool xorg-xrandr scrot">Arch / CachyOS</option><option value="sudo dnf install xdotool xrandr scrot">Fedora</option><option value="sudo apt install xdotool x11-xserver-utils xfce4-screenshooter python3-venv">Debian / Ubuntu / Mint / MX</option><option value="sudo zypper install xdotool xrandr scrot">openSUSE</option></select></div><div class="terminal"><pre>sudo pacman -S xdotool xorg-xrandr scrot</pre></div><p class="small">Only needed for missing dependencies. Then run the <a href="#install">Waypoint installer</a>.</p>
       </div>
-    </section>
-
-    <section id="deep-dive">
-      <div class="section-head">
-        <div class="eyebrow">Hear &amp; See How It Works</div>
-        <h2>Architecture Deep-Dive &amp; Live Demo</h2>
-        <p class="section-sub">
-          Curated walkthrough of why Wayland isolates desktop automation—and how Waypoint stays ~43 KB by living off the native Linux kernel and compositor primitives.
-        </p>
-      </div>
-
-      <div class="media-grid">
-        <div class="card">
-          <h3>🎧 Audio Deep-Dive</h3>
-          <p>
-            Listen to the full architectural breakdown: <em>Bypassing Wayland Isolation for AI Desktop Automation</em>.
-          </p>
-          <audio controls preload="none">
-            <source src="https://github.com/dv8tion2u/waypoint/releases/latest/download/Bypassing_Wayland_Isolation_for_AI_Desktop_Automation.m4a" type="audio/mp4" />
-            Your browser does not support inline audio. <a href="https://github.com/dv8tion2u/waypoint/releases/latest">Download the M4A from GitHub Releases</a>.
-          </audio>
-          <ul class="bullet-list">
-            <li>Why X11 tools (<code>xdotool</code>) fail on Wayland and fractional scaling.</li>
-            <li>How <code>/dev/uinput</code> + <code>0600</code> user sockets avoid <code>sudo</code> and portals bloat.</li>
-            <li>The real compositor bugs Waypoint fixes (virtual pointer accel, <code>ydotool 1.0.4</code> coalesce, cold-boot <code>uaccess</code> race).</li>
-          </ul>
-        </div>
-
-        <div class="card">
-          <h3>🎬 Live Wayland Demo</h3>
-          <p>
-            Watch an AI agent drive a live Linux desktop—clicking, scrolling, and typing across native apps with zero connectors.
-          </p>
-          <div class="demo-frame" id="demo-container">
-            <strong>Live Demo Clip Coming Soon</strong>
-            Verify pixel-exact 1:1 accuracy on your own machine right now via <code>scripts/test_target.html</code> (13-point visual arena) and <code>docs/TESTING.md</code>.
-          </div>
-          <p style="font-size: 0.86rem;">
-            Want a quick non-destructive check? Run <code>.venv/bin/python scripts/verify.py</code>.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section id="compare">
-      <div class="section-head">
-        <div class="eyebrow">Side By Side</div>
-        <h2>How Waypoint Compares</h2>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Feature</th>
-              <th>Waypoint</th>
-              <th>OpenAI Skydive</th>
-              <th>Freefall</th>
-              <th>Legacy X11 (xdotool)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Linux Wayland Native</td>
-              <td class="col-wp">Yes (5 compositors, zero X11)</td>
-              <td>No (macOS only)</td>
-              <td>Early preview (macOS first)</td>
-              <td>Breaks on Wayland &amp; scaling</td>
-            </tr>
-            <tr>
-              <td>AI Model Lock-In</td>
-              <td class="col-wp">None (Claude, Cursor, Codex, Local)</td>
-              <td>OpenAI ChatGPT Pro only</td>
-              <td>BYOK / MCP</td>
-              <td>N/A</td>
-            </tr>
-            <tr>
-              <td>Price</td>
-              <td class="col-wp">$0 (AGPL-3.0)</td>
-              <td>$100–$500 / mo</td>
-              <td>$0 (MIT)</td>
-              <td>$0</td>
-            </tr>
-            <tr>
-              <td>Footprint</td>
-              <td class="col-wp">~43 KB single Python file</td>
-              <td>Closed desktop app</td>
-              <td>Swift app + Python stack</td>
-              <td>X11 dependency tree</td>
-            </tr>
-            <tr>
-              <td>Privacy</td>
-              <td class="col-wp">100% local, zero network listeners</td>
-              <td>Cloud video stream</td>
-              <td>Local / API</td>
-              <td>Local</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="security">
-      <div class="section-head">
-        <div class="eyebrow">Safety &amp; Control Without Touching a Terminal</div>
-        <h2>How the Kill Switch Works (and Why You Stay in Charge)</h2>
-        <p class="section-sub">
-          You never have to scramble for a console window to stop an AI. Because Waypoint routes all clicks and typing through a single user-space virtual input service (<code>ydotoold</code>), hitting the Kill Switch physically unplugs the AI's virtual mouse and keyboard at the OS level—the AI doesn't even get a vote.
-        </p>
-      </div>
-      <div class="sec-grid">
-        <div class="sec-card">
-          <h3>🛑 One-Click Kill Switch &amp; Resume</h3>
-          <p>The installer adds both <strong>Waypoint Kill Switch</strong> and <strong>Waypoint Resume</strong> straight to your app menu. Pin the Kill Switch to your taskbar or dock for a permanent Stop button—works on both systemd and SysVinit (MX Linux) without ever opening a terminal.</p>
-        </div>
-        <div class="sec-card">
-          <h3>⌨️ Optional Global Hotkey</h3>
-          <p>Bind <strong>Waypoint Kill Switch</strong> to any system shortcut (like <code>Super+Escape</code>) in KDE/GNOME/Hyprland settings so a single keypress revokes AI input even mid-action. (Power users can also run <code>systemctl --user stop ydotool.service</code>.)</p>
-        </div>
-        <div class="sec-card">
-          <h3>🔌 Zero Connectors or API Keys</h3>
-          <p>No OAuth tokens, no app-specific connectors, no browser extensions. Waypoint works with whatever software is on your screen—and your AI client still prompts you to approve sensitive clicks or typing.</p>
-        </div>
-        <div class="sec-card">
-          <h3>🔒 0600 Socket &amp; 5-Minute Audit</h3>
-          <p>Owner-only <code>0600</code> socket inside <code>$XDG_RUNTIME_DIR</code> with zero <code>sudo</code> at runtime, and the entire server is one ~43 KB Python file (<code>server.py</code>) with zero network listeners.</p>
-        </div>
-        <div class="sec-card">
-          <h3>♿ Hands-Free &amp; Accessible</h3>
-          <p>Pair Waypoint with any voice interface to turn even a 10-year-old MX Linux laptop into a $0/month hands-free computer for arthritis, limb differences, or mobility needs.</p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="wrap">
-    <div>
-      <strong>Waypoint</strong> · Originally shipped Nov 23, 2026 · Licensed under <a href="https://github.com/dv8tion2u/waypoint/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0-or-later</a>
-    </div>
-    <div>
-      <a href="https://github.com/dv8tion2u/waypoint" target="_blank" rel="noopener">GitHub</a> ·
-      <a href="https://m8ven.ai/mcp/dv8tion2u-antigravitymcp-paw4wa" target="_blank" rel="noopener">M8ven Score</a>
-    </div>
-  </footer>
-
-  <script>
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach((b) => {
-          b.classList.toggle('active', b === btn);
-          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
-        });
-        document.querySelectorAll('.tab-panel').forEach((p) => {
-          p.classList.toggle('active', p.id === 'panel-' + key);
-        });
-      });
-    });
-
-    document.querySelectorAll('.copy-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const el = document.getElementById(btn.dataset.copy);
-        if (!el) return;
-        try {
-          await navigator.clipboard.writeText(el.textContent.trim());
-          const prev = btn.textContent;
-          btn.textContent = 'Copied!';
-          setTimeout(() => { btn.textContent = prev; }, 1600);
-        } catch {
-          btn.textContent = 'Select & Copy';
-        }
-      });
-    });
-
-    document.querySelectorAll('pre').forEach((pre) => {
-      const wrap = document.createElement('div');
-      wrap.className = 'code-wrap';
-      pre.parentNode.insertBefore(wrap, pre);
-      wrap.appendChild(pre);
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'code-copy-btn';
-      btn.textContent = 'Copy';
-      btn.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(pre.textContent.trim());
-          btn.textContent = 'Copied!';
-          setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
-        } catch {
-          btn.textContent = 'Select';
-        }
-      });
-      wrap.appendChild(btn);
-    });
-  </script>
+    
+</section>
+<section id="deep-dive" class="twocol">
+<div><div class="tag">Audio guide · 24 min</div><h2>Under the hood</h2>
+<p>Hear how Waypoint handles Wayland input, fractional scaling and the timing between a pointer reset and a move.</p>
+<audio controls preload="none" aria-label="Bypassing Wayland Isolation for AI Desktop Automation" src="https://github.com/dv8tion2u/waypoint/releases/latest/download/Bypassing_Wayland_Isolation_for_AI_Desktop_Automation.m4a"></audio>
+<a class="small" href="https://github.com/dv8tion2u/waypoint/releases/latest">Find the audio in GitHub Releases ↗︎</a></div>
+<div><div class="tag">Local tests</div><h2>Check your setup</h2>
+<p>From the Waypoint directory, run the smoke test for the MCP connection, display geometry, screenshot size and input tools.</p>
+<div class="terminal"><pre>.venv/bin/python scripts/verify.py</pre></div>
+<p class="small">For real clicks, open the <a href="https://github.com/dv8tion2u/waypoint/blob/main/scripts/test_target.html">test target</a> locally and follow the <a href="https://github.com/dv8tion2u/waypoint/blob/main/docs/TESTING.md">13 visual checks</a> for corners, buttons, typing and scrolling.</p></div>
+</section>
+<section id="compare">
+<div class="tag">Compare</div><h2>Waypoint and Skydive</h2>
+<p>Both let an AI use the controls you see on screen. Waypoint provides the Linux controls. Your AI client handles the conversation, reasoning and approvals.</p>
+<div class="table"><table aria-label="Desktop control options">
+<thead><tr><th scope="col">Feature</th><th scope="col">Waypoint</th><th scope="col"><a href="https://openai.com/index/meet-skydive/">OpenAI Skydive ↗︎</a></th></tr></thead>
+<tbody>
+<tr><th scope="row">Desktop</th><td>Linux with Wayland or X11</td><td>Windows or macOS 26 and later. Starting January 15, 2027, the supported ChatGPT Mac app requires <a href="https://help.openai.com/en/articles/9275200-downloading-the-chatgpt-macos-app">Apple silicon (M1 or later)</a>.</td></tr>
+<tr><th scope="row">Setup</th><td>Connect a compatible MCP client to a local Python server.</td><td>Use Skydive in the ChatGPT desktop app.</td></tr>
+<tr><th scope="row">Cost</th><td><strong>$0 for Waypoint.</strong> No account or subscription required. Your AI client or model may cost extra.</td><td>Included with eligible ChatGPT plans. <a href="https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows">Check availability and promotions ↗︎</a></td></tr>
+<tr><th scope="row">Usage</th><td>Waypoint sets no time limit. Any limits from your AI provider still apply.</td><td>Actions and background listening, even during silence, draw on the same allowance as ChatGPT Work and Codex.</td></tr>
+</tbody></table></div>
+<div class="pricing">
+<h3>How much Skydive time is included?</h3>
+<p>OpenAI’s estimates assume you spend <strong>your entire shared weekly allowance</strong> on Skydive. Using ChatGPT Work or Codex leaves less time. The monthly prices cover the whole plan.</p>
+<table aria-label="Skydive weekly estimates by ChatGPT plan">
+<thead><tr><th scope="col">ChatGPT plan</th><th scope="col">Monthly price (USD)</th><th scope="col">Estimated hours per week</th></tr></thead>
+<tbody>
+<tr><th scope="row">Pro 100</th><td>$100</td><td>5 hours on Default</td></tr>
+<tr><th scope="row">Pro 200</th><td>$200</td><td>10 hours on Default</td></tr>
+<tr><th scope="row">Pro 500</th><td>$500</td><td>25 hours on Default <strong>or</strong> 2.7 hours on Fastest</td></tr>
+<tr><th scope="row">Business Premium</th><td>$125 per seat, or $100 per seat with annual billing</td><td>5 hours on Default</td></tr>
+</tbody></table>
+<p class="small">Checked December 20, 2026 · <a href="https://openai.com/index/meet-skydive/">OpenAI usage estimates</a> · <a href="https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers">Pro pricing</a> · <a href="https://help.openai.com/en/articles/8792536-managing-billing-and-seats-in-chatgpt-business">Business pricing</a></p>
+</div>
+</section>
+<section id="security" class="twocol">
+<div><div class="tag">Safety &amp; privacy</div><h2>Stay in control</h2>
+<p>Before your first session, pin <strong>Waypoint Kill Switch</strong> to your dock or bind it to a shortcut you can reach. Use <strong>Waypoint Resume</strong> from your application menu when you’re ready.</p>
+<p style="margin-top:16px"><a href="https://github.com/dv8tion2u/waypoint/blob/main/scripts/kill.sh">Inspect the kill switch ↗︎</a></p></div>
+<div>
+<div class="rail"><h3>What stops when you press it?</h3><p>A lock file blocks new Waypoint mouse and keyboard commands. On Wayland the switch also asks systemd to stop the user’s <code>ydotool</code> service. On X11 an action already in progress may finish. Screen capture stays available.</p></div>
+<div class="rail"><h3>Who can use the controls?</h3><p>The Wayland installer sets up an owner-only <code>0600</code> socket. Waypoint runs as your user without sudo. Review your client’s tool permissions before granting desktop access.</p></div>
+<div class="rail"><h3>Where do screenshots go?</h3><p>Waypoint passes them to your AI client. A cloud client may send them off the machine. For fully offline use, choose a local client and model configured to run offline.</p></div>
+</div></section>
+</main></div>
+<footer><div class="wrap"><a class="logo" href="#">Waypoint ↑</a><div class="links"><a href="https://github.com/dv8tion2u/waypoint/blob/main/LICENSE">AGPL-3.0</a><a href="https://m8ven.ai/mcp/dv8tion2u-antigravitymcp-paw4wa">M8ven Score</a><a href="https://github.com/dv8tion2u/waypoint">GitHub ↗︎</a></div></div></footer>
+<script>
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function selectTab(active) {
+  for (const tab of tabs) {
+    const panel = document.getElementById('panel-' + tab.dataset.tab);
+    tab.id = 'tab-' + tab.dataset.tab;
+    tab.setAttribute('aria-controls', panel.id);
+    tab.setAttribute('aria-selected', tab === active);
+    tab.tabIndex = tab === active ? 0 : -1;
+    panel.setAttribute('role','tabpanel');
+    panel.setAttribute('aria-labelledby',tab.id);
+    panel.tabIndex = 0;
+    panel.hidden = tab !== active;
+  }
+}
+selectTab(tabs[0]);
+tabs.forEach((tab,i) => {
+  tab.onclick = () => selectTab(tab);
+  tab.onkeydown = e => {
+    const n = {ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[e.key];
+    if (n === undefined) return;
+    e.preventDefault();
+    const next = tabs[(n + tabs.length) % tabs.length];
+    selectTab(next);
+    next.focus();
+  };
+});
+for (const box of document.querySelectorAll('.terminal')) {
+  const pre = box.querySelector('pre');
+  const copy = document.createElement('button');
+  copy.className = 'copy';
+  copy.textContent = 'Copy';
+  copy.setAttribute('aria-live','polite');
+  box.append(copy);
+  let reset;
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(pre.textContent);
+      copy.textContent = 'Copied!';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      copy.textContent = 'Selected';
+    }
+    clearTimeout(reset);
+    reset = setTimeout(() => copy.textContent = 'Copy',2000);
+  };
+  const distro = box.parentElement.querySelector('select');
+  if (distro) {
+    distro.onchange = () => {
+      pre.textContent = distro.value;
+      copy.textContent = 'Copy';
+    };
+    distro.onchange();
+  }
+}
+document.querySelectorAll('tbody tr').forEach(row => {
+  const headings = row.closest('table').tHead.rows[0].cells;
+  for (let i = 1; i < row.cells.length; i++) {
+    row.cells[i].dataset.title = headings[i].textContent.replace('↗︎', '').trim();
+  }
+});
+</script>
+<script>
+// A local illustration. The preview never connects to an MCP client or sends input.
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const terrain = document.createElement('canvas');
+terrain.width = canvas.width;
+terrain.height = canvas.height;
+const g = terrain.getContext('2d');
+g.scale(2,2);
+ctx.scale(2,2);
+function halo(c,x,y,r,color) {
+  const grad=c.createRadialGradient(x,y,0,x,y,r);
+  grad.addColorStop(0,color);
+  grad.addColorStop(1,'transparent');
+  c.fillStyle=grad;
+  c.fillRect(x-r,y-r,2*r,2*r);
+}
+halo(g,415,295,325,'#10496c90');
+halo(g,512,244,210,'#0b796d66');
+for(let x=52;x<780;x+=38) for(let y=58;y<560;y+=38){
+  g.fillStyle='#86bcda46';g.fillRect(x,y,1.6,1.6);
+}
+function height(x,z) {
+  const hill=(u,v,w,d)=>Math.exp(-(((x-u)/w)**2+((z-v)/d)**2));
+  return 181*hill(478,30,116,18)+85*hill(224,40,108,17)+109*hill(648,51,130,22)
+    +64*hill(361,72,144,14)+55*hill(690,83,148,17)
+    +9*Math.sin(x/49+z/8)+6*Math.cos(x/28-z/7);
+}
+function point(x,z) {
+  const h=height(x,z);
+  return [x+(z-52)*1.6,214+3.68*z-h,h];
+}
+for(let z=0;z<=100;z++){
+  const row=[];
+  for(let x=-100;x<=900;x+=4) row.push(point(x,z));
+  const ridge=Math.max(...row.map(p=>p[2]));
+  g.beginPath();
+  row.forEach(([x,y])=>g.lineTo(x,y));
+  g.lineTo(1000,700);g.lineTo(-200,700);g.closePath();
+  const fill=g.createLinearGradient(0,214+3.68*z-ridge,0,225+3.68*z);
+  fill.addColorStop(0,'#105263');fill.addColorStop(1,'#081829');
+  g.fillStyle=fill;g.fill();
+  const stroke=g.createLinearGradient(0,210+3.68*z-ridge,0,234+3.68*z);
+  stroke.addColorStop(0,'#69ffda');stroke.addColorStop(.55,'#299ed0');stroke.addColorStop(1,'#144875');
+  g.beginPath();row.forEach(([x,y])=>g.lineTo(x,y));
+  g.lineWidth=z%5===0?1.25:.72;g.strokeStyle=stroke;g.globalAlpha=Math.min(1,z/23);g.stroke();
+  g.beginPath();
+  for(let i=0;i<row.length;i+=4){
+    const [x,y]=row[i], [xx,yy]=point(i*4-100,z+1);
+    g.moveTo(x,y);g.lineTo(xx,yy);
+  }
+  g.lineWidth=.65;g.strokeStyle='#68d9f87d';g.stroke();g.globalAlpha=1;
+}
+g.globalCompositeOperation='destination-in';
+for(const [a,b] of [[800,0],[0,600]]){
+  const fade=g.createLinearGradient(0,0,a,b);
+  for(const [t,v] of [[0,0],[.1,.24],[.24,1],[.72,1],[.94,.12],[1,0]])fade.addColorStop(t,'rgba(0,0,0,'+v+')');
+  g.fillStyle=fade;g.fillRect(0,0,800,600);
+}
+const stops=[[158,355],[311,259],[510,164]];
+const path=new Path2D('M158 355 C215 346 200 249 311 259 S410 132 510 164');
+function ring(x,y,r,color,width){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+}
+function draw(t){
+  ctx.clearRect(0,0,800,600);ctx.drawImage(terrain,0,0,800,600);
+  ctx.save();ctx.setLineDash([5,7]);ctx.strokeStyle='#d6fff6';ctx.lineWidth=2;ctx.stroke(path);ctx.restore();
+  stops.forEach(([x,y],i)=>{
+    halo(ctx,x,y,46,'#33ffbac0');
+    ring(x,y,15,'#83ffda',1.6);ring(x,y,6,'#d8fff9',9);
+    ctx.strokeStyle='#78ffdb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y+16);ctx.lineTo(x,y+43);ctx.stroke();
+    ctx.fillStyle='#bcfff5';ctx.fillRect(x-2,y+41,4,4);
+  });
+  const i=t<1?0:1, u=t-i, v=1-u;
+  const b=i?[422,269,410,132]:[215,346,200,249];
+  const [x,y]=stops[i].map((a,j)=>a*v**3+3*b[j]*v*v*u+3*b[2+j]*v*u*u+stops[i+1][j]*u**3);
+  ctx.save();ctx.translate(x,y);
+  ring(0,0,29,'#9affdf99',1.4);ring(0,0,43,'#89ffde44',1);
+  ctx.shadowColor='#001322';ctx.shadowBlur=18;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(19,72);ctx.lineTo(32,49);ctx.lineTo(51,77);ctx.lineTo(65,67);ctx.lineTo(45,40);ctx.lineTo(72,36);ctx.closePath();
+  ctx.fillStyle='white';ctx.lineJoin='round';ctx.strokeStyle='#062132';ctx.lineWidth=4;ctx.stroke();ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#73f9cf';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-74,-84,148,36,7);else ctx.rect(-74,-84,148,36);ctx.fill();
+  ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.fillStyle='#062323';
+  ctx.fillText((Number.isInteger(t)?'click(':'move(')+Math.round(x)+', '+Math.round(y)+')',0,-61);ctx.restore();
+}
+draw(2);
+const play=document.querySelector('.sample');
+play.hidden=false;
+let animation;
+play.onclick=()=>{
+  if(animation) {cancelAnimationFrame(animation);animation=0;draw(2);play.textContent='Play pointer preview';return;}
+  const start=performance.now(), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  play.textContent='Stop preview';
+  function frame(now){
+    const t=Math.max(0,(now-start)/1400);
+    const step=Math.floor(t), f=Math.min(1,Math.max(0,(t-step-.24)*1.45));
+    draw(Math.min(2,step+(reduced?0:f*f*(3-2*f))));
+    if(t<2) animation=requestAnimationFrame(frame);
+    else {animation=0;play.textContent='Replay preview';}
+  }
+  animation=requestAnimationFrame(frame);
+};
+</script>
 </body>
 </html>
