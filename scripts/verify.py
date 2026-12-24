@@ -48,8 +48,11 @@ async def run_mcp_checks() -> None:
             res_shot = await session.call_tool("screenshot", {})
             assert not res_shot.is_error
             assert [c.type for c in res_shot.content] == ["text", "image"]
+            # The server logs this refusal itself, so say up front that it is expected.
+            print("Safety check: sending a bad click on purpose. A 'click failed' message here is normal.", flush=True)
             res_err = await session.call_tool("click", {"x": 100})
-            assert res_err.is_error
+            assert res_err.is_error, "The bad click should have been refused"
+            print("Safety check passed: Waypoint refused the bad click", flush=True)
             print(f"MCP stdio checks passed ({len(names)} tools verified)")
 
 
