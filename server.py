@@ -365,8 +365,9 @@ def _ensure_ydotool_ready() -> None:
         st = os.stat(sock)
     except FileNotFoundError as exc:
         raise ToolError(
-            f"ydotoold socket not found at {sock}. "
-            "Start it with: systemctl --user start ydotool.service"
+            f"ydotoold socket not found at {sock}: input is stopped. "
+            "Do not restart it yourself; ask the user to run Waypoint Resume "
+            "if they want input back."
         ) from exc
 
     sock_key = (st.st_ino, st.st_mtime_ns)
@@ -862,7 +863,9 @@ def _resolve_keycode(token: str) -> int:
     cleaned = token.strip()
     if not cleaned:
         raise ToolError("Empty key token")
-    if cleaned.isdigit():
+    # Single digits are the number keys ("1" -> KEY_1); evdev codes 1-9 are
+    # Esc and the top row, so treat only multi-digit tokens as raw keycodes.
+    if cleaned.isdigit() and len(cleaned) > 1:
         return int(cleaned)
     if not _KEYCODES:
         raise ToolError(
@@ -1010,6 +1013,12 @@ def _parse_x11_key_spec(keys: str) -> list[str]:
     return result
 
 
+def _screen_size() -> tuple[int, int]:
+    """Logical (width, height) of the coordinate space used by mouse_move/click."""
+    screen = _get_screen_info()["screen"]
+    return int(screen["width"]), int(screen["height"])
+
+
 def _move_pointer_abs(x: int, y: int) -> None:
     """Move pointer to exact logical coordinates (x, y).
 
@@ -1119,12 +1128,22 @@ def mouse_move(x: int, y: int) -> dict[str, Any]:
     """Move the mouse cursor to absolute logical screen coordinates (x, y).
 
     Coordinates are in logical pixels matching `screen_info().screen` and
-    default `screenshot()` images (0, 0 is top-left).
+    default `screenshot()` images (0, 0 is top-left). Off-screen targets are
+    clamped to the screen edge; the result reports the position actually used
+    and sets `clamped` when it differs from the request.
     """
-    if x < 0 or y < 0:
-        raise ToolError(f"Coordinates must be non-negative, got ({x}, {y})")
-    _move_pointer_abs(x, y)
-    return {"ok": True, "x": x, "y": y}
+    _check_kill_switch()
+    width, height = _screen_size()
+    cx = min(max(x, 0), width - 1)
+    cy = min(max(y, 0), height - 1)
+    _move_pointer_abs(cx, cy)
+    return {
+        "ok": True,
+        "x": cx,
+        "y": cy,
+        "requested": {"x": x, "y": y},
+        "clamped": (cx, cy) != (x, y),
+    }
 
 
 @mcp.tool()
@@ -1150,10 +1169,16 @@ def click(
         raise ToolError(f"count must be between 1 and 10, got {count}")
 
     _check_kill_switch()
+    if x is not None and y is not None:
+        # Never clamp a click: hitting the screen edge instead of the target is worse than failing.
+        width, height = _screen_size()
+        if not (0 <= x < width and 0 <= y < height):
+            raise ToolError(
+                f"Click target ({x}, {y}) is off-screen; valid range is "
+                f"0..{width - 1} x 0..{height - 1}"
+            )
     if _detect_backend() == "x11":
         if x is not None and y is not None:
-            if x < 0 or y < 0:
-                raise ToolError(f"Coordinates must be non-negative, got ({x}, {y})")
             _move_pointer_abs(x, y)
             if _CLICK_SETTLE_S > 0:
                 time.sleep(_CLICK_SETTLE_S)
@@ -1166,8 +1191,6 @@ def click(
 
     _ensure_ydotool_ready()
     if x is not None and y is not None:
-        if x < 0 or y < 0:
-            raise ToolError(f"Coordinates must be non-negative, got ({x}, {y})")
         _move_pointer_abs(x, y)
         if _CLICK_SETTLE_S > 0:
             time.sleep(_CLICK_SETTLE_S)

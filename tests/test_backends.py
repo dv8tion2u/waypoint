@@ -237,6 +237,16 @@ class TestX11KeysAndKillSwitch(unittest.TestCase):
         self.assertEqual(server._parse_x11_key_spec("Ctrl+-"), ["ctrl+minus"])
         self.assertEqual(server._parse_x11_key_spec("Ctrl+/ Ctrl+. Menu PgDown"), ["ctrl+slash", "ctrl+period", "Menu", "Next"])
 
+    @unittest.skipUnless(server._KEYCODES, "linux input-event-codes.h not available")
+    def test_single_digit_is_digit_key_not_keycode(self) -> None:
+        # Regression: "1" was sent as evdev keycode 1 (KEY_ESC).
+        self.assertEqual(server._parse_key_spec("1"), ["2:1", "2:0"])  # KEY_1
+        self.assertEqual(server._parse_key_spec("0"), ["11:1", "11:0"])  # KEY_0
+        self.assertEqual(server._parse_key_spec("Ctrl+1"), ["29:1", "2:1", "2:0", "29:0"])
+
+    def test_multi_digit_token_is_still_raw_keycode(self) -> None:
+        self.assertEqual(server._parse_key_spec("28"), ["28:1", "28:0"])  # KEY_ENTER
+
     def test_kill_switch_lockfile_blocks_input(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             lock = Path(tmpdir) / "kill.lock"
@@ -255,6 +265,43 @@ class TestX11KeysAndKillSwitch(unittest.TestCase):
                     server.key("Return")
                 lock.unlink()
                 server._check_kill_switch()  # resumed -> OK
+
+
+class TestPointerBounds(unittest.TestCase):
+    FAKE_INFO = {"screen": {"width": 1920, "height": 1080}}
+
+    def setUp(self) -> None:
+        patches = [
+            mock.patch.object(server, "_get_screen_info", return_value=self.FAKE_INFO),
+            mock.patch.object(server, "_check_kill_switch"),
+            mock.patch.object(server, "_detect_backend", return_value="kde"),
+            mock.patch.object(server, "_ensure_ydotool_ready"),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        move = mock.patch.object(server, "_move_pointer_abs")
+        self.move = move.start()
+        self.addCleanup(move.stop)
+
+    def test_mouse_move_in_bounds_is_unchanged(self) -> None:
+        result = server.mouse_move(100, 200)
+        self.move.assert_called_once_with(100, 200)
+        self.assertEqual((result["x"], result["y"], result["clamped"]), (100, 200, False))
+
+    def test_mouse_move_clamps_and_reports_actual_position(self) -> None:
+        result = server.mouse_move(5000, -20)
+        self.move.assert_called_once_with(1919, 0)
+        self.assertEqual((result["x"], result["y"]), (1919, 0))
+        self.assertEqual(result["requested"], {"x": 5000, "y": -20})
+        self.assertTrue(result["clamped"])
+
+    def test_click_refuses_off_screen_target(self) -> None:
+        with mock.patch.object(server, "_run") as run:
+            with self.assertRaises(ToolError):
+                server.click(1920, 10)
+            self.move.assert_not_called()
+            run.assert_not_called()
 
 
 class TestScreenshotScaling(unittest.TestCase):

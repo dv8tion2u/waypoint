@@ -2,7 +2,7 @@
 
 # Waypoint
 
-**Offline Linux desktop control for any AI agent — the local, open-source Skydive alternative in a single ~43 KB Python file.**
+**Offline Linux desktop control for any AI agent — the local, open-source Skydive alternative in a single ~44 KB Python file.**
 
 Zero accounts · Zero logins · Zero cloud · Zero open network ports · 100% local & auditable
 
@@ -20,7 +20,7 @@ Zero accounts · Zero logins · Zero cloud · Zero open network ports · 100% lo
 
 ---
 
-> **No accounts, no logins, no remote server.** "MCP server" just means a single ~43 KB Python file sitting in your home folder (or `/usr/bin`) that talks to your AI client over plain `stdin`/`stdout` pipes—zero network ports, zero cloud, works 100% offline.
+> **No accounts, no logins, no remote server.** "MCP server" just means a single ~44 KB Python file sitting in your home folder (or `/usr/bin`) that talks to your AI client over plain `stdin`/`stdout` pipes—zero network ports, zero cloud, works 100% offline.
 
 **Waypoint** is **100% software-agnostic**: it runs whatever software you already have on your Linux desktop—browsers, LibreOffice, FreeCAD, Blender, Krita, terminals, proprietary Qt/GTK apps, or legacy web portals—with **zero connectors, zero app plugins, zero browser extensions, and zero OAuth tokens**. If a human can see it and click it on screen, Waypoint can drive it using only the native Wayland, X11, and kernel primitives Linux already ships.
 
@@ -62,7 +62,7 @@ All pointer and keyboard input runs straight through `/dev/uinput` via `ydotoold
 | **Linux Wayland Native** | **Yes** (5 compositors, zero X11) | No (macOS only) | Early preview (macOS first) | Breaks on Wayland & fractional scaling |
 | **AI Model Lock-In** | **None** (any MCP client / local LLM) | OpenAI ChatGPT Pro only | BYOK / MCP | N/A |
 | **Cost** | **$0** (AGPL-3.0 open source) | $100–$500/mo | $0 (MIT) | $0 |
-| **Footprint** | **~43 KB single Python file** | Closed desktop app | Swift app + Python stack | X11 dependency chain |
+| **Footprint** | **~44 KB single Python file** | Closed desktop app | Swift app + Python stack | X11 dependency chain |
 | **Privacy** | **100% local**, zero network listeners | Cloud video stream | Local/API | Local |
 
 ## Why This Exists
@@ -88,7 +88,7 @@ Most Linux desktop-automation tools rely on X11 (`xdotool`), break under fractio
 Yes, you really did clone the whole project—no missing binaries or hidden submodules:
 
 ```text
-server.py                      # ~43 KB — entire multi-compositor Wayland MCP server (7 tools)
+server.py                      # ~44 KB — entire multi-compositor Wayland MCP server (7 tools)
 config/ydotool-override.conf   # 0600 user socket + graphical-session.target systemd drop-in
 config/waypoint-kill.desktop   # No-terminal Kill Switch app launcher (pinnable to taskbar/dock)
 config/waypoint-resume.desktop # No-terminal Resume app launcher
@@ -159,14 +159,14 @@ You don't need to open a terminal to stop *or* resume it:
 - **Terminal fallback (optional):** `./scripts/kill.sh` / `./scripts/resume.sh` (or `systemctl --user stop ydotool.service`).
 
 ### Additional Built-In Safeguards
-- **Owner-only socket (`0600`)** inside `$XDG_RUNTIME_DIR` + seat-scoped `uaccess` (no `sudo` at runtime, no global `/dev/input/event*` read access).
+- **Owner-only socket (`0600`)** inside `$XDG_RUNTIME_DIR` + seat-scoped `uaccess` (no `sudo` at runtime, no global `/dev/input/event*` read access). This keeps *other users* on the machine away from your input; it does not limit the agent, which runs as you. What the agent may do is decided by your MCP host's per-tool approvals and the kill switch.
 - **Zero connectors or API tokens:** No browser extensions, no SaaS OAuth permissions, and no app plugins to maintain or audit.
 - **MCP host per-tool gating** so you control which tools are auto-approved versus human-confirmed.
-- **Full 5-minute auditability:** the entire server is one ~43 KB Python file with zero hidden daemons or network listeners.
+- **Full 5-minute auditability:** the entire server is one ~44 KB Python file with zero hidden daemons or network listeners.
 
 ## Why `/dev/uinput` Instead of `xdg-desktop-portal` / `libei`?
 
-Portals and `libei` are designed for interactive remote-desktop sessions, bringing heavy session-negotiation plumbing that fights a stateless, stdio-driven MCP bridge. Pairing a `0600` user-space `ydotoold` socket with MCP-host per-tool approval keeps the attack surface transparent, the codebase ~43 KB, and input latency near-zero across every app on screen.
+Portals and `libei` are designed for interactive remote-desktop sessions, bringing heavy session-negotiation plumbing that fights a stateless, stdio-driven MCP bridge. Pairing a `0600` user-space `ydotoold` socket with MCP-host per-tool approval keeps the attack surface transparent, the codebase ~44 KB, and input latency near-zero across every app on screen.
 
 ## Known Scope & Limitations
 
