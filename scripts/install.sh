@@ -123,6 +123,39 @@ backend_label() {
   esac
 }
 
+# ydotool 0.1.x has a different command line and no --socket-path option.
+# Reads the binary rather than running it, because old versions start on any argument.
+ydotoold_is_current() {
+  local bin
+  bin="$(command -v ydotoold)" || return 1
+  # Some distros wrap the binary in a script, which says nothing about the version.
+  [[ "$(head -c 2 "$bin")" == "#!" ]] || grep -aq -- 'socket-path' "$bin"
+}
+
+# Debian 12/13, Ubuntu up to 25.10 and Mint do not carry ydotool 1.0.4+ in their
+# standard repositories, so a plain `apt install ydotool` cannot satisfy Wayland.
+print_debian_ydotool_hint() {
+  local codename candidate
+  # shellcheck disable=SC1091
+  codename="$(source /etc/os-release && echo "${VERSION_CODENAME:-}")"
+  candidate="$(LC_ALL=C apt-cache policy ydotool 2>/dev/null | awk '/Candidate:/ {print $2}' || true)"
+  if [[ -n "$candidate" && "$candidate" != "(none)" ]] && dpkg --compare-versions "$candidate" ge 1.0.4; then
+    return
+  fi
+  echo ""
+  echo "IMPORTANT: That command is not enough on this release. Wayland needs ydotool 1.0.4+,"
+  echo "but your package sources offer: ${candidate:-none}"
+  if [[ "$codename" == "trixie" ]]; then
+    echo "  Debian 13 has it in backports. Enable backports (https://backports.debian.org/Instructions/), then:"
+    echo "    sudo apt install -t trixie-backports ydotool"
+    echo "  Or use X11 instead:"
+  else
+    echo "  The easiest fix is to use X11, which does not need ydotool:"
+  fi
+  echo "    Log out, pick an 'Xorg' or 'X11' session on the login screen if yours offers one, and re-run this script."
+  echo "  You can also build ydotool 1.0.4 from source: https://github.com/ReimuNotMoe/ydotool"
+}
+
 print_install_hint() {
   local distro="$1"
   local backend="$2"
@@ -162,6 +195,9 @@ print_install_hint() {
       echo "  MX/X11:     xdotool, xrandr, xfce4-screenshooter (or scrot)"
       ;;
   esac
+  if [[ "$distro" == "debian" && "$backend" != "x11" ]] && ! ydotoold_is_current; then
+    print_debian_ydotool_hint
+  fi
 }
 
 DISTRO="$(detect_distro_family)"
@@ -177,6 +213,17 @@ echo "  Desktop detected: $(backend_label "$BACKEND") [$BACKEND]"
 echo "  Install folder:   $REPO_DIR"
 echo "============================================================"
 echo ""
+
+# Checks Python rather than `uname -m`, because a 64-bit kernel can run a 32-bit system.
+if [[ -z "${WAYPOINT_ALLOW_32BIT:-}" ]] && command -v python3 >/dev/null 2>&1 &&
+  ! python3 -c "import sys; sys.exit(0 if sys.maxsize > 2**32 else 1)"; then
+  echo "ERROR: Waypoint currently needs a 64-bit Linux install, and this one is 32-bit."
+  echo "Some Python packages it depends on (Pillow, cryptography) no longer ship 32-bit builds."
+  echo "Many older PCs do have a 64-bit processor. To check yours, run: lscpu | grep 'op-mode'"
+  echo "If it lists 64-bit, installing the 64-bit edition of your distro will work."
+  echo "To try anyway, compiling those packages yourself, re-run with WAYPOINT_ALLOW_32BIT=1."
+  exit 1
+fi
 
 REQUIRED_BINS=(python3)
 case "$BACKEND" in
@@ -214,6 +261,11 @@ if (( ${#MISSING[@]} > 0 )); then
       echo "NOTE: Wayland backends require ydotool 1.0.4+ (older 0.1.x packages do not include ydotoold)."
     fi
   done
+  print_install_hint "$DISTRO" "$BACKEND"
+  exit 1
+fi
+if [[ "$BACKEND" != "x11" ]] && ! ydotoold_is_current; then
+  echo "ERROR: Your ydotool is too old for Waypoint. Wayland backends require 1.0.4+."
   print_install_hint "$DISTRO" "$BACKEND"
   exit 1
 fi

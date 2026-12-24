@@ -2,7 +2,7 @@
 
 # Waypoint
 
-**Offline Linux desktop control for any AI agent — the local, open-source Skydive alternative in a single ~44 KB Python file.**
+**Offline Linux desktop control for any AI agent — the local, open-source Skydive alternative in a single ~47 KB Python file.**
 
 Zero accounts · Zero logins · Zero cloud · Zero open network ports · 100% local & auditable
 
@@ -20,7 +20,7 @@ Zero accounts · Zero logins · Zero cloud · Zero open network ports · 100% lo
 
 ---
 
-> **No accounts, no logins, no remote server.** "MCP server" just means a single ~44 KB Python file sitting in your home folder (or `/usr/bin`) that talks to your AI client over plain `stdin`/`stdout` pipes—zero network ports, zero cloud, works 100% offline.
+> **No accounts, no logins, no remote server.** "MCP server" just means a single ~47 KB Python file sitting in your home folder (or `/usr/bin`) that talks to your AI client over plain `stdin`/`stdout` pipes—zero network ports, zero cloud, works 100% offline.
 
 **Waypoint** is **100% software-agnostic**: it runs whatever software you already have on your Linux desktop—browsers, LibreOffice, FreeCAD, Blender, Krita, terminals, proprietary Qt/GTK apps, or legacy web portals—with **zero connectors, zero app plugins, zero browser extensions, and zero OAuth tokens**. If a human can see it and click it on screen, Waypoint can drive it using only the native Wayland, X11, and kernel primitives Linux already ships.
 
@@ -62,7 +62,7 @@ All pointer and keyboard input runs straight through `/dev/uinput` via `ydotoold
 | **Linux Wayland Native** | **Yes** (5 compositors, zero X11) | No (macOS only) | Early preview (macOS first) | Breaks on Wayland & fractional scaling |
 | **AI Model Lock-In** | **None** (any MCP client / local LLM) | OpenAI ChatGPT Pro only | BYOK / MCP | N/A |
 | **Cost** | **$0** (AGPL-3.0 open source) | $100–$500/mo | $0 (MIT) | $0 |
-| **Footprint** | **~44 KB single Python file** | Closed desktop app | Swift app + Python stack | X11 dependency chain |
+| **Footprint** | **~47 KB single Python file** | Closed desktop app | Swift app + Python stack | X11 dependency chain |
 | **Privacy** | **100% local**, zero network listeners | Cloud video stream | Local/API | Local |
 
 ## Why This Exists
@@ -73,7 +73,7 @@ Most Linux desktop-automation tools rely on X11 (`xdotool`), break under fractio
 - **1:1 Pointer Accuracy:** Pins flat pointer acceleration specifically on `ydotoold virtual device` (KWin D-Bus, `hyprctl`, `swaymsg`), leaving your physical mouse acceleration untouched.
 - **Fractional-Scaling Parity:** Pairs compositor logical geometry with scaled screenshots so screenshot pixels match logical pointer coordinates 1:1.
 - **App-Agnostic:** Drives native Qt/GTK apps, browsers, terminals, and proprietary GUIs identically without fragile accessibility trees.
-- **Hands-Free & Accessible:** Pair Waypoint with any voice interface to turn even an older MX Linux laptop into a $0/month hands-free computer for users with arthritis, limb differences, or mobility needs.
+- **Hands-Free & Accessible:** Pair Waypoint with any voice interface to turn even an older 64-bit MX Linux laptop into a $0/month hands-free computer for users with arthritis, limb differences, or mobility needs.
 - **User-Controlled Permissions:** `server.py` stays a thin, auditable bridge while your MCP host prompts you per tool on first run (e.g., auto-approving read-only screenshots while gating clicks and keystrokes).
 
 ### Key Wayland Fixes Built In
@@ -88,7 +88,7 @@ Most Linux desktop-automation tools rely on X11 (`xdotool`), break under fractio
 Yes, you really did clone the whole project—no missing binaries or hidden submodules:
 
 ```text
-server.py                      # ~44 KB — entire multi-compositor Wayland MCP server (7 tools)
+server.py                      # ~47 KB — entire multi-compositor Wayland MCP server (7 tools)
 config/ydotool-override.conf   # 0600 user socket + graphical-session.target systemd drop-in
 config/waypoint-kill.desktop   # No-terminal Kill Switch app launcher (pinnable to taskbar/dock)
 config/waypoint-resume.desktop # No-terminal Resume app launcher
@@ -124,8 +124,10 @@ docs/                          # Static GitHub Pages landing site
 ## Requirements
 
 - **Desktop:** Linux on Wayland (KDE Plasma, Hyprland, Sway, wlroots, or GNOME), or X11 fallback (MX Linux, Linux Mint, Xfce, Cinnamon, Fluxbox, MATE).
+- **64-bit system:** 32-bit installs are not supported yet, because Pillow and `cryptography` (needed by `mcp`) no longer ship 32-bit builds. Many older PCs have a 64-bit processor and can run a 64-bit distro.
 - **Python:** `3.10+` (`mcp>=2.0.0`, `pillow>=11.0.0`) — works out of the box on MX Linux 23 (Debian 12 / Python 3.11) and Linux Mint 21/22.
 - **System tools:** On Wayland, `ydotool` (`1.0.4+` with `ydotoold`) plus your compositor's native tools; on X11, `xdotool`, `xrandr`, and `xfce4-screenshooter` / `gnome-screenshot` / `scrot` (auto-detected and checked by `scripts/install.sh` with exact distro install commands).
+- **Wayland on Debian, Ubuntu, and Mint:** Debian 12 and Ubuntu 25.10 or earlier only package `ydotool` 0.1.8, which is too old. Debian 13 has 1.0.4 in `trixie-backports`, and Ubuntu 26.04 includes it. Otherwise use an X11 session, which does not need `ydotool`.
 - **Kernel headers:** `/usr/include/linux/input-event-codes.h` for named key resolution (`linux-api-headers` on Arch/CachyOS, `kernel-headers` on Fedora, `linux-libc-dev` on Debian/Ubuntu).
 - **`/dev/uinput` write access:** On distros where your user cannot already write to `/dev/uinput`, add a seat-scoped `uaccess` rule (no `input` group required):
   ```bash
@@ -151,7 +153,7 @@ docs/                          # Static GitHub Pages landing site
 
 ### How the Instant Kill Switch Works (Zero Console Needed)
 
-Because every mouse move, click, and keystroke flows through a single user-space virtual input daemon (`ydotoold`), stopping it **physically unplugs the AI's virtual mouse and keyboard at the OS level**—even mid-action. The AI doesn't get a vote, and cannot send another event until *you* turn it back on.
+On Wayland, every mouse move, click, and keystroke flows through a single user-space virtual input daemon (`ydotoold`), so stopping it **physically unplugs the AI's virtual mouse and keyboard at the OS level**—even mid-action. On X11 there is no daemon to stop, so Waypoint sends long actions in short pieces and checks the kill switch before each one, stopping within about half a second. Either way, the AI doesn't get a vote, and cannot send another event until *you* turn it back on.
 
 You don't need to open a terminal to stop *or* resume it:
 - **One-click Stop & Resume buttons:** `scripts/install.sh` automatically installs **Waypoint Kill Switch** and **Waypoint Resume** into your app menu (`~/.local/share/applications/`). Pin the Kill Switch to your taskbar/dock for an always-visible stop button—it immediately writes the lockfile (`~/.cache/waypoint/kill.lock`), stops `ydotool.service` (on systemd), and pops up a desktop notification confirming input is cut off. Works identically on SysVinit (MX Linux) and systemd.
@@ -162,11 +164,11 @@ You don't need to open a terminal to stop *or* resume it:
 - **Owner-only socket (`0600`)** inside `$XDG_RUNTIME_DIR` + seat-scoped `uaccess` (no `sudo` at runtime, no global `/dev/input/event*` read access). This keeps *other users* on the machine away from your input; it does not limit the agent, which runs as you. What the agent may do is decided by your MCP host's per-tool approvals and the kill switch.
 - **Zero connectors or API tokens:** No browser extensions, no SaaS OAuth permissions, and no app plugins to maintain or audit.
 - **MCP host per-tool gating** so you control which tools are auto-approved versus human-confirmed.
-- **Full 5-minute auditability:** the entire server is one ~44 KB Python file with zero hidden daemons or network listeners.
+- **Full 5-minute auditability:** the entire server is one ~47 KB Python file with zero hidden daemons or network listeners.
 
 ## Why `/dev/uinput` Instead of `xdg-desktop-portal` / `libei`?
 
-Portals and `libei` are designed for interactive remote-desktop sessions, bringing heavy session-negotiation plumbing that fights a stateless, stdio-driven MCP bridge. Pairing a `0600` user-space `ydotoold` socket with MCP-host per-tool approval keeps the attack surface transparent, the codebase ~44 KB, and input latency near-zero across every app on screen.
+Portals and `libei` are designed for interactive remote-desktop sessions, bringing heavy session-negotiation plumbing that fights a stateless, stdio-driven MCP bridge. Pairing a `0600` user-space `ydotoold` socket with MCP-host per-tool approval keeps the attack surface transparent, the codebase ~47 KB, and input latency near-zero across every app on screen.
 
 ## Known Scope & Limitations
 

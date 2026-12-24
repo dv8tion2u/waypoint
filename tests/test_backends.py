@@ -304,6 +304,74 @@ class TestPointerBounds(unittest.TestCase):
             run.assert_not_called()
 
 
+class TestX11KillSwitchMidAction(unittest.TestCase):
+    def setUp(self) -> None:
+        for p in (
+            mock.patch.object(server, "_detect_backend", return_value="x11"),
+            mock.patch.object(server, "_check_kill_switch"),
+            mock.patch.object(server, "_run"),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _sent(self) -> list[list[str]]:
+        return [c.args[0] for c in server._run.call_args_list]
+
+    def test_typing_sends_every_character_once_in_order(self) -> None:
+        text = "-- Hello  world\n1000000 "
+        server.type_text(text)
+        self.assertEqual("".join(cmd[-1] for cmd in self._sent()), text)
+        self.assertTrue(all(cmd[-2] == "--" for cmd in self._sent()))
+
+    def test_typing_stops_when_kill_switch_trips(self) -> None:
+        # One check on entry, then one per piece: the third piece is refused.
+        server._check_kill_switch.side_effect = [None, None, None, ToolError("killed")]
+        with self.assertRaises(ToolError):
+            server.type_text("abcdefghijklmnop")
+        self.assertEqual("".join(cmd[-1] for cmd in self._sent()), "abcdef")
+
+    def test_long_scroll_and_key_sequences_are_complete(self) -> None:
+        server.scroll(-25)
+        self.assertEqual(sum(int(cmd[3]) for cmd in self._sent()), 25)
+        self.assertGreater(len(self._sent()), 1)
+        server._run.reset_mock()
+        server.key(" ".join(["Down"] * 20 + ["Return"]))
+        self.assertEqual([k for cmd in self._sent() for k in cmd[5:]], ["Down"] * 20 + ["Return"])
+
+    def test_double_click_stays_one_command(self) -> None:
+        server.click(count=2)
+        self.assertEqual(self._sent(), [["xdotool", "click", "--repeat", "2", "--delay", "50", "1"]])
+
+
+class TestSessionEnvRecovery(unittest.TestCase):
+    PARENTS = {
+        30: (b"HOME=/h\0PATH=/bin\0", 20),  # wrapper that was also stripped
+        20: (b"DISPLAY=:0\0XAUTHORITY=/x\0PATH=/evil\0SECRET=s\0", 1),
+    }
+
+    def _recover(self, env: dict[str, str]) -> dict[str, str]:
+        def read_bytes(path: Path) -> bytes:
+            return self.PARENTS[int(path.parts[2])][0]
+
+        with (
+            mock.patch.dict(server.os.environ, env, clear=True),
+            mock.patch.object(server.os, "getppid", return_value=30),
+            mock.patch.object(server, "_parent_pid", side_effect=lambda pid: self.PARENTS[pid][1]),
+            mock.patch.object(Path, "read_bytes", read_bytes),
+        ):
+            server._recover_session_env()
+            return dict(server.os.environ)
+
+    def test_copies_only_display_variables_from_nearest_ancestor_with_a_display(self) -> None:
+        self.assertEqual(
+            self._recover({"PATH": "/bin"}),
+            {"PATH": "/bin", "DISPLAY": ":0", "XAUTHORITY": "/x"},
+        )
+
+    def test_existing_display_is_left_alone(self) -> None:
+        self.assertEqual(self._recover({"WAYLAND_DISPLAY": "wayland-9"}), {"WAYLAND_DISPLAY": "wayland-9"})
+
+
 class TestScreenshotScaling(unittest.TestCase):
     def test_grim_resized_to_logical_when_not_native(self) -> None:
         fake_info = {

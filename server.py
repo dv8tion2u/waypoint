@@ -162,6 +162,54 @@ def _ydotool_socket() -> str:
     return os.environ.get("YDOTOOL_SOCKET") or os.path.join(_runtime_dir(), ".ydotool_socket")
 
 
+_SESSION_VARS = (
+    "DISPLAY",
+    "XAUTHORITY",
+    "WAYLAND_DISPLAY",
+    "XDG_RUNTIME_DIR",
+    "XDG_SESSION_TYPE",
+    "XDG_CURRENT_DESKTOP",
+    "XDG_SESSION_DESKTOP",
+    "DBUS_SESSION_BUS_ADDRESS",
+    "HYPRLAND_INSTANCE_SIGNATURE",
+    "SWAYSOCK",
+)
+
+
+def _parent_pid(pid: int) -> int:
+    # The command name in /proc/<pid>/stat may itself contain spaces or ")".
+    stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+    return int(stat.rpartition(")")[2].split()[1])
+
+
+def _recover_session_env() -> None:
+    """Restore display variables that the MCP client did not pass on.
+
+    MCP SDK clients start servers with little more than HOME and PATH, which hides
+    the desktop from every backend. The client itself still has the variables, so
+    copy the missing ones from the nearest ancestor process that has a display.
+    """
+    if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        return
+    pid = os.getppid()
+    try:
+        while pid > 1:
+            raw = Path(f"/proc/{pid}/environ").read_bytes()
+            env = dict(
+                item.split("=", 1)
+                for item in raw.decode("utf-8", errors="surrogateescape").split("\0")
+                if "=" in item
+            )
+            if env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"):
+                for name in _SESSION_VARS:
+                    if env.get(name):
+                        os.environ.setdefault(name, env[name])
+                return
+            pid = _parent_pid(pid)
+    except (OSError, ValueError, IndexError):
+        return  # Ancestor exited or belongs to another user.
+
+
 def _base_env() -> dict[str, str]:
     env = os.environ.copy()
     env.setdefault("XDG_RUNTIME_DIR", _runtime_dir())
@@ -1013,6 +1061,24 @@ def _parse_x11_key_spec(keys: str) -> list[str]:
     return result
 
 
+# On X11 there is no daemon for the Kill Switch to stop, so long actions are sent in
+# pieces with the lockfile checked before each one. Pieces always end on a key or
+# button release; killing xdotool midway could leave a key held down.
+_X11_PIECE_MS = 250
+
+
+def _x11_pieces(total: int, per_item_ms: int) -> list[slice]:
+    size = max(1, min(50, _X11_PIECE_MS // max(per_item_ms, 1)))
+    return [slice(i, min(i + size, total)) for i in range(0, total, size)]
+
+
+def _x11_repeat_click(button: str, count: int, delay_ms: int) -> None:
+    for piece in _x11_pieces(count, delay_ms):
+        _check_kill_switch()
+        n = piece.stop - piece.start
+        _run(["xdotool", "click", "--repeat", str(n), "--delay", str(delay_ms), button])
+
+
 def _screen_size() -> tuple[int, int]:
     """Logical (width, height) of the coordinate space used by mouse_move/click."""
     screen = _get_screen_info()["screen"]
@@ -1182,6 +1248,8 @@ def click(
             _move_pointer_abs(x, y)
             if _CLICK_SETTLE_S > 0:
                 time.sleep(_CLICK_SETTLE_S)
+        # At most 10 clicks: kept as one command so double-click timing stays exact.
+        _check_kill_switch()
         cmd = ["xdotool", "click"]
         if count > 1:
             cmd.extend(["--repeat", str(count), "--delay", "50"])
@@ -1215,10 +1283,10 @@ def scroll(dy: int, dx: int = 0) -> dict[str, Any]:
     if _detect_backend() == "x11":
         if dy != 0:
             btn = "4" if dy > 0 else "5"
-            _run(["xdotool", "click", "--repeat", str(abs(dy)), "--delay", "25", btn])
+            _x11_repeat_click(btn, abs(dy), 25)
         if dx != 0:
             btn = "7" if dx > 0 else "6"
-            _run(["xdotool", "click", "--repeat", str(abs(dx)), "--delay", "25", btn])
+            _x11_repeat_click(btn, abs(dx), 25)
         return {"ok": True, "dy": dy, "dx": dx}
 
     _ensure_ydotool_ready()
@@ -1251,11 +1319,9 @@ def type_text(text: str, key_delay_ms: int = 80, key_hold_ms: int = 20) -> dict[
     per_key = max(key_delay_ms + key_hold_ms, 1)
     timeout = max(15.0, (len(text) * per_key * 2 / 1000.0) + 10.0)
     if _detect_backend() == "x11":
-        if text:
-            _run(
-                ["xdotool", "type", "--clearmodifiers", "--delay", str(key_delay_ms), "--", text],
-                timeout=timeout,
-            )
+        for piece in _x11_pieces(len(text), key_delay_ms):
+            _check_kill_switch()
+            _run(["xdotool", "type", "--clearmodifiers", "--delay", str(key_delay_ms), "--", text[piece]])
         return {"ok": True, "length": len(text)}
 
     _ensure_ydotool_ready()
@@ -1287,8 +1353,9 @@ def key(keys: str, key_delay_ms: int = 35) -> dict[str, Any]:
     _check_kill_switch()
     if _detect_backend() == "x11":
         x11_keys = _parse_x11_key_spec(keys)
-        timeout = max(15.0, (len(x11_keys) * max(key_delay_ms, 1) / 1000.0) + 10.0)
-        _run(["xdotool", "key", "--clearmodifiers", "--delay", str(key_delay_ms), *x11_keys], timeout=timeout)
+        for piece in _x11_pieces(len(x11_keys), key_delay_ms):
+            _check_kill_switch()
+            _run(["xdotool", "key", "--clearmodifiers", "--delay", str(key_delay_ms), *x11_keys[piece]])
         return {"ok": True, "keys": keys, "events": x11_keys}
 
     _ensure_ydotool_ready()
@@ -1299,6 +1366,7 @@ def key(keys: str, key_delay_ms: int = 35) -> dict[str, Any]:
 
 
 def main() -> None:
+    _recover_session_env()
     mcp.run(transport="stdio")
 
 

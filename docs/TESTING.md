@@ -13,6 +13,7 @@ Verifies local prerequisites and the MCP stdio server without disturbing open wi
 - `server._parse_key_spec(...)` key names, chords (`Ctrl+c`, `Ctrl+Shift+t`, `Alt+Tab`), and raw evdev tokens
 - `screen_info()` (active compositor logical resolution & scaling)
 - `screenshot()` (compositor-native 1:1 logical PNG dimensions)
+- On X11, key names are checked against `xdotool` names instead, so no kernel header is needed
 - Harmless `scroll(0)`, `key("Shift")`, `type_text("")`, and `ydotool click 0x00` daemon connectivity
 - End-to-end MCP `stdio_client` handshake (`initialize`, `list_tools`, `call_tool`, `ToolError` handling)
 
@@ -58,4 +59,6 @@ Validates real-world interaction against a native Qt6 / KDE Frameworks 6 Wayland
 2. **Rapid Moves vs. Active Top-Left Hot Corner**:
    Send back-to-back `mouse_move` calls across all screen quadrants and center (for example, on a ~1920×1200 logical display: `(300,300)` → `(1500,300)` → `(1500,900)` → `(300,900)` → `(948,592)`; scale to your `screen_info()` bounds) and confirm via `screenshot(include_pointer=True)` that the pointer lands accurately and KDE Overview does not accidentally trigger.
 3. **Invalid-Input MCP Error Handling**:
-   Verify negative coordinates (`mouse_move(-10, 100)`), partial click coordinates (`click(x=100)`), out-of-range click counts (`click(100, 100, count=99)`), and unknown key names (`key("NOT_A_REAL_KEY_XYZ")`) return clean `ToolError` messages and leave `screen_info()` responsive.
+   Verify off-screen clicks (`click(-10, 100)`), partial click coordinates (`click(x=100)`), out-of-range click counts (`click(100, 100, count=99)`), and unknown key names (`key("NOT_A_REAL_KEY_XYZ")`) return clean `ToolError` messages and leave `screen_info()` responsive. Off-screen moves are not errors: `mouse_move(-10, 100)` stops at the screen edge and returns `x: 0` with `clamped: true`.
+4. **Kill Switch Mid-Action**:
+   Start a long `type_text(...)` into an empty text editor, then trigger **Waypoint Kill Switch**. Typing must stop within about half a second, with no key left repeating, and further input must be refused until **Waypoint Resume**.

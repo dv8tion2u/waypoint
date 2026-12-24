@@ -152,10 +152,10 @@ td{padding:12px}.art{width:125%}.links{flex-wrap:wrap}
 <section id="install">
 <div class="row"><h2>Install Waypoint</h2><a class="small" href="https://github.com/dv8tion2u/waypoint/blob/main/scripts/install.sh">Read the installer first ↗︎</a></div>
 <div class="terminal"><pre id="install-cmd">curl -fsSL https://raw.githubusercontent.com/dv8tion2u/waypoint/main/scripts/install.sh | bash</pre></div>
-<p class="small" style="max-width:none">Run in a Linux terminal with Git, curl and Python 3.10+. The script detects your desktop, flags missing packages and prints your MCP settings. Add those settings to your AI client, then run the self-test printed by the installer. <a href="https://github.com/dv8tion2u/waypoint#one-line-guided-setup">Prefer a local clone?</a></p>
+<p class="small" style="max-width:none">Run in a Linux terminal with Git, curl and Python 3.10+ on a 64-bit system. The script detects your desktop, flags missing packages and prints your MCP settings. Add those settings to your AI client, then run the self-test printed by the installer. <a href="https://github.com/dv8tion2u/waypoint#one-line-guided-setup">Prefer a local clone?</a></p>
 </section>
 <section class="twocol">
-<div><div class="tag">How it works</div><h2>Your apps, within reach.</h2><p>Pair a voice-enabled AI client with Waypoint to use your desktop hands-free. Ask it to open a spreadsheet, find a row and read it back. Even an older laptop running MX Linux can use the X11 backend.</p></div>
+<div><div class="tag">How it works</div><h2>Your apps, within reach.</h2><p>Pair a voice-enabled AI client with Waypoint to use your desktop hands-free. Ask it to open a spreadsheet, find a row and read it back. Even an older 64-bit laptop running MX Linux can use the X11 backend.</p></div>
 <div>
 <h3>Bring your own AI</h3><p>Choose an MCP client such as Claude Code, Cursor or Codex, or use a compatible local model with an MCP host. Waypoint costs $0. Your client or model may have its own fees.</p>
 <br><h3>One small local server</h3><p>A single <a href="https://github.com/dv8tion2u/waypoint/blob/main/server.py">Python file</a> connects to your client over standard input and output. By default, screenshot pixels map 1:1 to logical pointer coordinates. Seven tools handle screen information, screenshots, pointer movement, clicks, scrolling, typing and key combinations. No browser extensions or listening ports.</p>
@@ -318,7 +318,7 @@ td{padding:12px}.art{width:125%}.links{flex-wrap:wrap}
 <p>Before your first session, pin <strong>Waypoint Kill Switch</strong> to your dock or bind it to a shortcut you can reach. Use <strong>Waypoint Resume</strong> from your application menu when you’re ready.</p>
 <p style="margin-top:16px"><a href="https://github.com/dv8tion2u/waypoint/blob/main/scripts/kill.sh">Inspect the kill switch ↗︎</a></p></div>
 <div>
-<div class="rail"><h3>What stops when you press it?</h3><p>A lock file blocks new Waypoint mouse and keyboard commands. On Wayland the switch also asks systemd to stop the user’s <code>ydotool</code> service. On X11 an action already in progress may finish. Screen capture stays available.</p></div>
+<div class="rail"><h3>What stops when you press it?</h3><p>A lock file blocks new Waypoint mouse and keyboard commands. On Wayland the switch also asks systemd to stop the user’s <code>ydotool</code> service. On X11 a long action already in progress stops within about half a second. Screen capture stays available.</p></div>
 <div class="rail"><h3>Who can use the controls?</h3><p>The Wayland installer sets up an owner-only <code>0600</code> socket. Waypoint runs as your user without sudo. Review your client’s tool permissions before granting desktop access.</p></div>
 <div class="rail"><h3>Where do screenshots go?</h3><p>Waypoint passes them to your AI client. A cloud client may send them off the machine. For fully offline use, choose a local client and model configured to run offline.</p></div>
 </div></section>

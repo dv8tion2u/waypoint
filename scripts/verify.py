@@ -53,7 +53,12 @@ async def run_mcp_checks() -> None:
             print(f"MCP stdio checks passed ({len(names)} tools verified)")
 
 
-def main() -> None:
+def check_key_names() -> None:
+    if server._detect_backend() == "x11":
+        # xdotool resolves names itself; the kernel header is only needed on Wayland.
+        assert server._parse_x11_key_spec("Return") == ["Return"]
+        assert server._parse_x11_key_spec("Ctrl+Shift+t Alt+Tab") == ["ctrl+shift+t", "alt+Tab"]
+        return
     assert server._parse_key_spec("Return") == ["28:1", "28:0"]
     assert server._parse_key_spec("Ctrl+c") == ["29:1", "46:1", "46:0", "29:0"]
     assert server._parse_key_spec("Ctrl+Shift+t") == [
@@ -65,6 +70,10 @@ def main() -> None:
         "29:0",
     ]
     assert server._parse_key_spec("Alt+Tab") == ["56:1", "15:1", "15:0", "56:0"]
+
+
+def main() -> None:
+    check_key_names()
 
     info = server.screen_info()
     w, h = info["screen"]["width"], info["screen"]["height"]
